@@ -1,0 +1,222 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getAllProfiles, resolveProfileSlug, type ProfileEntry } from '../../../lib/profiles';
+import { getImageSrc, resolveProfileImage } from '../../../lib/images';
+import { getTemplateMeta } from '../../../lib/templates';
+
+export async function getStaticPaths() {
+  const profiles = await getAllProfiles();
+  const paths = [];
+
+  for (const profile of profiles) {
+    const slug = resolveProfileSlug(profile);
+    const works = profile.data.works;
+    for (let i = 0; i < works.length; i++) {
+      paths.push({
+        params: { slug, workId: works[i].id },
+        props: {
+          profile,
+          slug,
+          work: works[i],
+          prevWork: i > 0 ? works[i - 1] : null,
+          nextWork: i < works.length - 1 ? works[i + 1] : null,
+        },
+      });
+    }
+  }
+
+  return paths;
+}
+
+interface Props {
+  profile: ProfileEntry;
+  slug: string;
+  work: ProfileEntry['data']['works'][number];
+  prevWork: ProfileEntry['data']['works'][number] | null;
+  nextWork: ProfileEntry['data']['works'][number] | null;
+}
+
+const { profile, slug, work, prevWork, nextWork } = Astro.props;
+const resolvedImage = resolveProfileImage(work.image);
+const preloadImage = getImageSrc(resolvedImage);
+const templateMeta = getTemplateMeta(profile.data.template);
+---
+
+<BaseLayout
+  title={`${work.title} — ${profile.data.name}`}
+  description={work.summary}
+  template={profile.data.template}
+  accentOverride={profile.data.accentColor}
+  preloadImage={preloadImage}
+  activeNav="profile"
+>
+  <div class="container">
+    <nav class="profile-subnav" aria-label="Breadcrumb">
+      <a class="profile-breadcrumb" href={`/${slug}`}>← Back to {profile.data.name}</a>
+      <span class="eyebrow">
+        {templateMeta.label} · {work.referenceCode ?? work.category}
+      </span>
+    </nav>
+
+    <article class="work-detail-hero">
+      <div class="stack-sm">
+        <span class="eyebrow">
+          {work.category}{work.referenceCode ? ` · ${work.referenceCode}` : ''} · {work.year}
+        </span>
+        <h1
+          class="work-detail-title"
+          transition:name={`work-title-${slug}-${work.id}`}
+        >
+          {work.title}
+        </h1>
+        {work.subtitle && (
+          <p class="directory-lead" style="font-size: var(--text-xl);">{work.subtitle}</p>
+        )}
+      </div>
+
+      {resolvedImage?.kind === 'asset' ? (
+        <Image
+          src={resolvedImage.meta}
+          alt={work.imageAlt ?? work.title}
+          widths={[720, 1200, 1600]}
+          sizes="(max-width: 768px) 100vw, 1180px"
+          class="work-detail-cover"
+          loading="eager"
+          fetchpriority="high"
+          decoding="sync"
+          transition:name={`work-img-${slug}-${work.id}`}
+        />
+      ) : resolvedImage?.kind === 'url' ? (
+        <img
+          src={resolvedImage.src}
+          alt={work.imageAlt ?? work.title}
+          width="1200"
+          height="675"
+          class="work-detail-cover"
+          loading="eager"
+          fetchpriority="high"
+          decoding="sync"
+          transition:name={`work-img-${slug}-${work.id}`}
+        />
+      ) : (
+        <div
+          class="law-cover-plate"
+          role="img"
+          aria-label={`Typographic record plate for ${work.title}`}
+          transition:name={`work-card-${slug}-${work.id}`}
+        >
+          <div class="law-cover-inner">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;">
+              <span class="eyebrow">{work.referenceCode ?? 'RECORD'}</span>
+              <span class="eyebrow tabular-nums">{work.year}</span>
+            </div>
+            <div style="display: grid; gap: 0.35rem;">
+              <p style="font-family: var(--font-display); font-size: var(--text-2xl); color: var(--ink);">
+                {work.category}
+              </p>
+              <p class="stat-context">Prepared by {profile.data.name}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <dl class="work-meta-grid">
+        <div>
+          <dt class="work-meta-label">Year</dt>
+          <dd class="work-meta-value tabular-nums">{work.year}</dd>
+        </div>
+        {work.client && (
+          <div>
+            <dt class="work-meta-label">Client / Context</dt>
+            <dd class="work-meta-value">{work.client}</dd>
+          </div>
+        )}
+        {work.role && (
+          <div>
+            <dt class="work-meta-label">Role</dt>
+            <dd class="work-meta-value">{work.role}</dd>
+          </div>
+        )}
+        <div>
+          <dt class="work-meta-label">Category</dt>
+          <dd class="work-meta-value">{work.category}</dd>
+        </div>
+      </dl>
+
+      {work.metrics && work.metrics.length > 0 && (
+        <section class="fin-stats-bar" aria-label="Measured outcomes">
+          {work.metrics.map((metric) => (
+            <div class="fin-stat-cell">
+              <span class="stat-label">{metric.label}</span>
+              <strong class="stat-value">{metric.value}</strong>
+            </div>
+          ))}
+        </section>
+      )}
+    </article>
+
+    <section class="section section-ruled">
+      <div class="prose" style="max-inline-size: 64ch;">
+        <h2>Overview</h2>
+        <p>{work.summary}</p>
+
+        {work.challenge && (
+          <>
+            <h2>Context &amp; Challenge</h2>
+            <p>{work.challenge}</p>
+          </>
+        )}
+
+        {work.approach && (
+          <>
+            <h2>Approach</h2>
+            <p>{work.approach}</p>
+          </>
+        )}
+
+        <h2>Outcome</h2>
+        <p>{work.outcome}</p>
+      </div>
+
+      {work.tags.length > 0 && (
+        <div style="margin-block-start: var(--space-6);">
+          <ul class="tag-list" aria-label="Work tags">
+            {work.tags.map((tag) => (
+              <li class="tag">{tag}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {work.externalUrl && (
+        <div style="margin-block-start: var(--space-5);">
+          <a class="btn btn-secondary" href={work.externalUrl} rel="noreferrer">
+            External reference →
+          </a>
+        </div>
+      )}
+    </section>
+
+    {(prevWork || nextWork) && (
+      <nav class="section work-pager" aria-label="Adjacent entries">
+        <div>
+          {prevWork && (
+            <a class="pager-link" href={`/${slug}/work/${prevWork.id}`}>
+              <span class="eyebrow">← Previous</span>
+              <strong>{prevWork.title}</strong>
+            </a>
+          )}
+        </div>
+        <div>
+          {nextWork && (
+            <a class="pager-link pager-next" href={`/${slug}/work/${nextWork.id}`}>
+              <span class="eyebrow">Next →</span>
+              <strong>{nextWork.title}</strong>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
+  </div>
+</BaseLayout>

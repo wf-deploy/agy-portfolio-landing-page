@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProfileView from '../components/ProfileView.astro';
+import { getAllProfiles, resolveProfileSlug, type ProfileEntry } from '../lib/profiles';
+import { getImageSrc, resolveProfileImage } from '../lib/images';
+
+export async function getStaticPaths() {
+  const profiles = await getAllProfiles();
+  return profiles.map((profile) => {
+    const slug = resolveProfileSlug(profile);
+    return {
+      params: { slug },
+      props: { profile, slug },
+    };
+  });
+}
+
+interface Props {
+  profile: ProfileEntry;
+  slug: string;
+}
+
+const { profile, slug } = Astro.props;
+const preloadImage = getImageSrc(resolveProfileImage(profile.data.avatar));
+---
+
+<BaseLayout
+  title={`${profile.data.name} — ${profile.data.role}`}
+  description={profile.data.tagline}
+  template={profile.data.template}
+  accentOverride={profile.data.accentColor}
+  preloadImage={preloadImage}
+  activeNav="profile"
+>
+  <ProfileView profile={profile} slug={slug} />
+</BaseLayout>

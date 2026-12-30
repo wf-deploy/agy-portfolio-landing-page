@@ -1,0 +1,189 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProfilePortrait from '../components/ProfilePortrait.astro';
+import ProfileView from '../components/ProfileView.astro';
+import { SITE_CONFIG } from '../config/site';
+import {
+  getAllProfiles,
+  getInitials,
+  getSourceFilename,
+  resolveProfileSlug,
+} from '../lib/profiles';
+import { getTemplateMeta, TEMPLATE_LIST } from '../lib/templates';
+import { getImageSrc, resolveProfileImage } from '../lib/images';
+
+const profiles = await getAllProfiles();
+
+const defaultEntry = SITE_CONFIG.defaultProfile
+  ? profiles.find((entry) => resolveProfileSlug(entry) === SITE_CONFIG.defaultProfile)
+  : undefined;
+
+const defaultSlug = defaultEntry ? resolveProfileSlug(defaultEntry) : '';
+const defaultPreload = defaultEntry
+  ? getImageSrc(resolveProfileImage(defaultEntry.data.avatar))
+  : undefined;
+---
+
+{defaultEntry ? (
+  <BaseLayout
+    title={`${defaultEntry.data.name} — ${defaultEntry.data.role}`}
+    description={defaultEntry.data.tagline}
+    template={defaultEntry.data.template}
+    accentOverride={defaultEntry.data.accentColor}
+    preloadImage={defaultPreload}
+    activeNav="profile"
+  >
+    <ProfileView profile={defaultEntry} slug={defaultSlug} />
+  </BaseLayout>
+) : (
+  <BaseLayout
+    title={SITE_CONFIG.title}
+    description={SITE_CONFIG.description}
+    activeNav="directory"
+  >
+    <div class="container">
+      <section class="directory-hero" aria-labelledby="hero-heading">
+        <div class="stack-md">
+          <span class="eyebrow">Astro 7 · Svelte 5 · View Transitions API · Modern Web Guidance</span>
+          <h1 id="hero-heading" class="directory-headline">
+            One Markdown file, a tailored portfolio.
+          </h1>
+          <p class="directory-lead">
+            Every detail — biography, role, credentials, works, and theme choice — lives inside a
+            single <code class="mono-code">profile-&#123;name&#125;.md</code> file. URL slugs and
+            profession-specific layouts generate automatically with smooth cross-page View Transitions.
+          </p>
+          <div class="directory-cta-row">
+            <a class="btn btn-primary" href="#profiles">Explore live profiles</a>
+            <a class="btn btn-secondary" href="/templates">Browse templates &amp; starter</a>
+          </div>
+        </div>
+
+        <aside class="directory-spec-card" aria-label="Profile to URL slug mapping">
+          <span class="eyebrow">Automatic slug routing</span>
+          <div>
+            {profiles.map((entry) => {
+              const slug = resolveProfileSlug(entry);
+              const meta = getTemplateMeta(entry.data.template);
+              return (
+                <div class="mapping-row">
+                  <code class="mono-code">{getSourceFilename(entry).replace('profiles/', '')}</code>
+                  <a href={`/${slug}`} class="slug-chip" style="text-decoration: none;">
+                    /{slug} <span class="stat-context">({meta.label})</span>
+                  </a>
+                </div>
+              );
+            })}
+          </div>
+          <p class="stat-context">
+            Need <code class="mono-code">/</code> to open one person directly? Set
+            {" "}<code class="mono-code">defaultProfile</code> in <code class="mono-code">src/config/site.ts</code>.
+          </p>
+        </aside>
+      </section>
+
+      <section id="profiles" class="section section-ruled" aria-labelledby="profiles-heading">
+        <div class="section-heading-row">
+          <div class="stack-sm">
+            <span class="eyebrow">Live Portfolios</span>
+            <h2 id="profiles-heading" class="section-title">Select a profession to inspect</h2>
+          </div>
+          <span class="eyebrow tabular-nums">{profiles.length} Profiles · {TEMPLATE_LIST.length} Distinct Templates</span>
+        </div>
+
+        <div class="profile-grid">
+          {profiles.map((entry) => {
+            const slug = resolveProfileSlug(entry);
+            const meta = getTemplateMeta(entry.data.template);
+            const initials = getInitials(entry);
+            return (
+              <article class="profile-card">
+                <ProfilePortrait
+                  avatar={entry.data.avatar}
+                  alt={entry.data.avatarAlt ?? `Portrait of ${entry.data.name}`}
+                  initials={initials}
+                  className="profile-card-media"
+                  transitionName={`profile-avatar-${slug}`}
+                  widths={[420, 680]}
+                  sizes="(max-width: 700px) 100vw, 360px"
+                />
+
+                <div class="profile-card-header">
+                  <div class="profile-card-meta">
+                    <span class="template-badge">
+                      <span
+                        class="template-swatch"
+                        style={`background-color: ${meta.accentPreviewLight};`}
+                        aria-hidden="true"
+                      />
+                      {meta.label}
+                    </span>
+                    <span class="stat-context tabular-nums">{entry.data.works.length} works</span>
+                  </div>
+
+                  <h3
+                    class="profile-card-name"
+                    transition:name={`profile-name-${slug}`}
+                  >
+                    <a class="card-link" href={`/${slug}`}>{entry.data.name}</a>
+                  </h3>
+                  <p class="profile-card-role">{entry.data.role}</p>
+                </div>
+
+                <p style="font-size: var(--text-sm); color: var(--ink-soft); line-height: 1.55;">
+                  {entry.data.tagline}
+                </p>
+
+                <footer class="profile-card-footer">
+                  <span class="slug-chip">/{slug}</span>
+                  <span>{entry.data.location}</span>
+                </footer>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="section section-ruled" aria-labelledby="how-heading">
+        <div class="section-heading-row">
+          <div class="stack-sm">
+            <span class="eyebrow">Architecture</span>
+            <h2 id="how-heading" class="section-title">How it stays simple &amp; maintainable</h2>
+          </div>
+          <a class="btn btn-quiet" href="/templates">Open starter generator →</a>
+        </div>
+
+        <div class="eng-skills-grid" style="border-radius: var(--radius-md);">
+          <div class="eng-skill-cell">
+            <span class="eyebrow">01 / Edit one file</span>
+            <h3 style="font-size: var(--text-xl);">profile-&#123;name&#125;.md</h3>
+            <p style="font-size: var(--text-sm); color: var(--ink-soft);">
+              Add or edit frontmatter variables (role, location, stats, credentials, skills,
+              experience, works) and write your narrative right in the Markdown body.
+            </p>
+          </div>
+          <div class="eng-skill-cell">
+            <span class="eyebrow">02 / Auto slug routing</span>
+            <h3 style="font-size: var(--text-xl);">Clean static URLs</h3>
+            <p style="font-size: var(--text-sm); color: var(--ink-soft);">
+              Astro Content Layer validates every file with Zod and generates
+              {" "}<code class="mono-code">/&#123;slug&#125;</code> and
+              {" "}<code class="mono-code">/&#123;slug&#125;/work/&#123;id&#125;</code> routes with
+              duplicate-slug build protection.
+            </p>
+          </div>
+          <div class="eng-skill-cell">
+            <span class="eyebrow">03 / Smooth transitions</span>
+            <h3 style="font-size: var(--text-xl);">View Transitions API</h3>
+            <p style="font-size: var(--text-sm); color: var(--ink-soft);">
+              Pairs native CSS <code class="mono-code">@view-transition</code> with Astro
+              {" "}<code class="mono-code">&lt;ClientRouter /&gt;</code> morphs and Svelte 5
+              {" "}<code class="mono-code">startViewTransition()</code> filters — respecting
+              reduced motion.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </BaseLayout>
+)}

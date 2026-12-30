@@ -1,0 +1,162 @@
+---
+import ProfilePortrait from '../ProfilePortrait.astro';
+import ContactDialog from '../ContactDialog.svelte';
+import WorkExplorer from '../WorkExplorer.svelte';
+import ProfileSubnav from './ProfileSubnav.astro';
+import { getInitials } from '../../lib/profiles';
+import { mapWorksForExplorer, type TemplateProps } from './types';
+
+type Props = TemplateProps;
+const { profile, slug, sourceFile, Content } = Astro.props;
+const p = profile.data;
+const works = mapWorksForExplorer(profile);
+const initials = getInitials(profile);
+---
+
+<div class="container">
+  <ProfileSubnav
+    sourceFile={sourceFile}
+    slug={slug}
+    templateLabel="Law Template"
+    sectionLinks={[
+      { href: '#matters', label: 'Matters' },
+      { href: '#practice', label: 'Practice Areas' },
+      { href: '#admissions', label: 'Admissions' },
+      { href: '#publications', label: 'Publications' },
+    ]}
+  />
+
+  <section class="law-masthead" aria-labelledby="profile-heading">
+    <div class="stack-md">
+      <span class="eyebrow">Counsel &amp; Chambers · {p.location}</span>
+      <h1
+        id="profile-heading"
+        class="law-name"
+        transition:name={`profile-name-${slug}`}
+      >
+        {p.name}
+      </h1>
+      <p style="font-family: var(--font-display); font-size: var(--text-xl); color: var(--accent);">
+        {p.role}
+      </p>
+      <p class="directory-lead">{p.tagline}</p>
+      <div class="directory-cta-row">
+        <ContactDialog
+          client:idle
+          name={p.name}
+          email={p.email}
+          availability={p.availability}
+          triggerLabel="Confidential inquiry"
+          dialogId={`contact-${slug}`}
+        />
+        <a class="btn btn-secondary" href="#matters">Representative matters</a>
+      </div>
+    </div>
+
+    <ProfilePortrait
+      avatar={p.avatar}
+      alt={p.avatarAlt ?? `Portrait of ${p.name}`}
+      initials={initials}
+      transitionName={`profile-avatar-${slug}`}
+      priority={true}
+      widths={[360, 560, 720]}
+      sizes="260px"
+    />
+  </section>
+
+  {p.credentials.length > 0 && (
+    <section id="admissions" class="section" aria-label="Bar admissions and credentials">
+      <div class="law-admissions-band">
+        {p.credentials.map((cred) => (
+          <div class="stack-sm">
+            <span class="eyebrow">{cred.year ? `Admitted ${cred.year}` : 'Credential'}</span>
+            <strong style="font-family: var(--font-display); font-size: var(--text-lg);">{cred.label}</strong>
+            <span class="stat-context">{cred.issuer}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section id="matters" class="section section-ruled">
+    <div class="section-heading-row">
+      <div>
+        <span class="eyebrow">Docket Registry</span>
+        <h2 class="section-title">Representative Matters</h2>
+      </div>
+    </div>
+    <WorkExplorer client:visible slug={slug} works={works} mode="docket" />
+  </section>
+
+  <section id="practice" class="section section-ruled">
+    <div class="split-grid">
+      <div class="stack-md">
+        <div>
+          <span class="eyebrow">Chambers Statement</span>
+          <h2 class="section-title">Counsel Philosophy</h2>
+        </div>
+        <div class="prose">
+          <Content />
+        </div>
+        {p.testimonials[0] && (
+          <blockquote class="quote-block">
+            <p class="quote-text">“{p.testimonials[0].quote}”</p>
+            <footer class="quote-cite">
+              <strong>{p.testimonials[0].author}</strong>, {p.testimonials[0].role}
+            </footer>
+          </blockquote>
+        )}
+      </div>
+
+      <div class="stack-lg">
+        {p.skills.map((group) => (
+          <div class="stack-sm">
+            <h3 class="eyebrow">{group.group}</h3>
+            <ul class="ledger-rows" role="list">
+              {group.items.map((item) => (
+                <li class="ledger-row">
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+
+        {p.education.length > 0 && (
+          <div class="stack-sm">
+            <h3 class="eyebrow">Academic Background</h3>
+            <ul class="ledger-rows" role="list">
+              {p.education.map((edu) => (
+                <li class="ledger-row">
+                  <span><strong>{edu.degree}</strong>, {edu.institution}{edu.honor ? ` — ${edu.honor}` : ''}</span>
+                  <span class="eyebrow tabular-nums">{edu.year}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {p.publications.length > 0 && (
+    <section id="publications" class="section section-ruled">
+      <div class="section-heading-row">
+        <div>
+          <span class="eyebrow">Scholarship &amp; Briefings</span>
+          <h2 class="section-title">Publications</h2>
+        </div>
+      </div>
+      <ul class="ledger-rows" role="list">
+        {p.publications.map((pub) => (
+          <li class="ledger-row">
+            <span style="font-family: var(--font-display); font-size: var(--text-lg);">
+              {pub.title} <span style="color: var(--ink-soft); font-size: var(--text-sm);">— {pub.venue}</span>
+            </span>
+            <span class="eyebrow tabular-nums">{pub.year}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</div>

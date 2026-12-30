@@ -1,0 +1,58 @@
+---
+import { Image } from 'astro:assets';
+import { resolveProfileImage } from '../lib/images';
+
+interface Props {
+  avatar?: string;
+  alt: string;
+  initials: string;
+  className?: string;
+  transitionName?: string;
+  priority?: boolean;
+  widths?: number[];
+  sizes?: string;
+}
+
+const {
+  avatar,
+  alt,
+  initials,
+  className = 'portrait-frame',
+  transitionName,
+  priority = false,
+  widths = [480, 720, 960],
+  sizes = '(max-width: 768px) 100vw, 420px',
+} = Astro.props;
+
+const resolved = resolveProfileImage(avatar);
+---
+
+{resolved?.kind === 'asset' ? (
+  <Image
+    src={resolved.meta}
+    alt={alt}
+    widths={widths}
+    sizes={sizes}
+    class={className}
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'}
+    decoding={priority ? 'sync' : 'async'}
+    transition:name={transitionName}
+  />
+) : resolved?.kind === 'url' ? (
+  <img
+    src={resolved.src}
+    alt={alt}
+    class={className}
+    width="640"
+    height="853"
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'}
+    decoding={priority ? 'sync' : 'async'}
+    transition:name={transitionName}
+  />
+) : (
+  <div class="portrait-monogram" aria-label={alt} transition:name={transitionName}>
+    {initials}
+  </div>
+)}

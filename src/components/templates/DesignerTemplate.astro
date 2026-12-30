@@ -1,0 +1,157 @@
+---
+import ProfilePortrait from '../ProfilePortrait.astro';
+import ContactDialog from '../ContactDialog.svelte';
+import WorkExplorer from '../WorkExplorer.svelte';
+import ProfileSubnav from './ProfileSubnav.astro';
+import { getInitials } from '../../lib/profiles';
+import { mapWorksForExplorer, type TemplateProps } from './types';
+
+type Props = TemplateProps;
+const { profile, slug, sourceFile, Content } = Astro.props;
+const p = profile.data;
+const works = mapWorksForExplorer(profile);
+const initials = getInitials(profile);
+---
+
+<div class="container">
+  <ProfileSubnav
+    sourceFile={sourceFile}
+    slug={slug}
+    templateLabel="Designer Template"
+    sectionLinks={[
+      { href: '#work', label: 'Case Studies' },
+      { href: '#practice', label: 'Practice' },
+      { href: '#experience', label: 'Experience' },
+    ]}
+  />
+
+  <section class="des-hero" aria-labelledby="profile-heading">
+    <div class="des-editorial-grid">
+      <div class="des-title-block">
+        <span class="eyebrow">{p.role} · {p.location}</span>
+        <h1
+          id="profile-heading"
+          class="des-name"
+          transition:name={`profile-name-${slug}`}
+        >
+          {p.name}
+        </h1>
+        <p class="directory-lead" style="font-size: var(--text-xl); color: var(--ink-soft);">
+          {p.tagline}
+        </p>
+        <div class="directory-cta-row">
+          <ContactDialog
+            client:idle
+            name={p.name}
+            email={p.email}
+            availability={p.availability}
+            triggerLabel="Start a conversation"
+            dialogId={`contact-${slug}`}
+          />
+          <a class="btn btn-secondary" href="#work">View case studies</a>
+        </div>
+        {p.stats.length > 0 && (
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-6); padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule);">
+            {p.stats.map((st) => (
+              <div class="stack-sm">
+                <strong class="stat-value">{st.value}</strong>
+                <span class="stat-context">{st.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ProfilePortrait
+        avatar={p.avatar}
+        alt={p.avatarAlt ?? `Portrait of ${p.name}`}
+        initials={initials}
+        className="des-portrait"
+        transitionName={`profile-avatar-${slug}`}
+        priority={true}
+        widths={[540, 820, 1100]}
+        sizes="(max-width: 832px) 100vw, 480px"
+      />
+    </div>
+  </section>
+
+  <section id="work" class="section section-ruled">
+    <div class="section-heading-row">
+      <div>
+        <span class="eyebrow">Monograph</span>
+        <h2 class="section-title">Selected Case Studies</h2>
+      </div>
+    </div>
+    <WorkExplorer client:visible slug={slug} works={works} mode="gallery" />
+  </section>
+
+  <section id="practice" class="section section-ruled">
+    <div class="split-grid">
+      <div class="stack-md">
+        <div>
+          <span class="eyebrow">Point of view</span>
+          <h2 class="section-title">Design Practice</h2>
+        </div>
+        <div class="prose">
+          <Content />
+        </div>
+        {p.testimonials[0] && (
+          <blockquote class="quote-block" style="margin-block-start: var(--space-4);">
+            <p class="quote-text">“{p.testimonials[0].quote}”</p>
+            <footer class="quote-cite">
+              <strong>{p.testimonials[0].author}</strong>, {p.testimonials[0].role}
+            </footer>
+          </blockquote>
+        )}
+      </div>
+
+      <div class="stack-lg">
+        {p.skills.map((group) => (
+          <div class="stack-sm">
+            <h3 class="eyebrow">{group.group}</h3>
+            <ul class="ledger-rows" role="list">
+              {group.items.map((item) => (
+                <li class="ledger-row" style="font-family: var(--font-display); font-size: var(--text-lg);">
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {p.credentials.length > 0 && (
+          <div class="stack-sm">
+            <h3 class="eyebrow">Recognition</h3>
+            <ul class="ledger-rows" role="list">
+              {p.credentials.map((cred) => (
+                <li class="ledger-row">
+                  <span><strong>{cred.label}</strong> — {cred.issuer}</span>
+                  {cred.year && <span class="eyebrow tabular-nums">{cred.year}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {p.experience.length > 0 && (
+    <section id="experience" class="section section-ruled">
+      <div class="section-heading-row">
+        <h2 class="section-title">Studio &amp; Leadership</h2>
+      </div>
+      <ol class="timeline-list" role="list">
+        {p.experience.map((item) => (
+          <li class="timeline-item">
+            <div class="timeline-period">{item.period}</div>
+            <div class="stack-sm">
+              <h3 style="font-size: var(--text-xl);">{item.role}</h3>
+              <p class="eyebrow" style="color: var(--accent);">{item.organization}</p>
+              <p style="color: var(--ink-soft); max-inline-size: 62ch;">{item.summary}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+</div>

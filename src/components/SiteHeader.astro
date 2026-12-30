@@ -1,0 +1,140 @@
+---
+import ThemeToggle from './ThemeToggle.svelte';
+import { SITE_CONFIG } from '../config/site';
+
+interface Props {
+  activeNav?: 'directory' | 'templates' | 'profile';
+}
+
+const { activeNav } = Astro.props;
+const currentPath = Astro.url.pathname;
+
+const navLinks = [
+  { href: '/', label: 'Directory', active: activeNav === 'directory' || currentPath === '/' },
+  {
+    href: '/templates',
+    label: 'Templates',
+    active: activeNav === 'templates' || currentPath.startsWith('/templates'),
+  },
+  {
+    href: '/raka-pratama',
+    label: 'Engineer',
+    active: currentPath.startsWith('/raka-pratama'),
+  },
+  {
+    href: '/nadia-tan',
+    label: 'Designer',
+    active: currentPath.startsWith('/nadia-tan'),
+  },
+  {
+    href: '/daniel-hartono',
+    label: 'Finance',
+    active: currentPath.startsWith('/daniel-hartono'),
+  },
+  {
+    href: '/clara-wijaya',
+    label: 'Law',
+    active: currentPath.startsWith('/clara-wijaya'),
+  },
+  {
+    href: '/soren-lind',
+    label: 'Writer',
+    active: currentPath.startsWith('/soren-lind'),
+  },
+];
+---
+
+<header class="site-header" id="site-header" transition:persist="site-header">
+  <div class="container header-inner">
+    <a class="site-logo" href="/">
+      <span class="site-logo-mark" aria-hidden="true">FI</span>
+      <span>{SITE_CONFIG.brand}</span>
+    </a>
+
+    <div class="header-actions">
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          {navLinks.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                data-nav-href={item.href}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <ThemeToggle client:load />
+    </div>
+  </div>
+</header>
+
+<script>
+  function syncActiveNav() {
+    const path = window.location.pathname;
+    document.querySelectorAll<HTMLAnchorElement>('#site-menu a[data-nav-href]').forEach((link) => {
+      const target = link.dataset.navHref ?? '/';
+      const isCurrent =
+        target === '/'
+          ? path === '/' || path === ''
+          : path === target || path.startsWith(`${target}/`);
+      if (isCurrent) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+
+    const menu = document.getElementById('site-menu') as (HTMLElement & { hidePopover?: () => void }) | null;
+    if (menu && menu.matches(':popover-open') && typeof menu.hidePopover === 'function') {
+      try {
+        menu.hidePopover();
+      } catch {}
+    }
+  }
+
+  function evaluateHeaderLayout() {
+    const header = document.getElementById('site-header');
+    if (!header) return;
+    // Use viewport measure breakpoint paired with content check so popover activates cleanly before wrapping
+    const shouldBeWide = window.innerWidth >= 900;
+    header.classList.toggle('is-wide', shouldBeWide);
+    const menu = document.getElementById('site-menu');
+    if (menu) {
+      if (shouldBeWide) {
+        menu.removeAttribute('popover');
+      } else if (!menu.hasAttribute('popover')) {
+        menu.setAttribute('popover', 'auto');
+      }
+    }
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    evaluateHeaderLayout();
+    syncActiveNav();
+  });
+
+  if (!window.__folioHeaderResizeBound) {
+    (window as Window & { __folioHeaderResizeBound?: boolean }).__folioHeaderResizeBound = true;
+    window.addEventListener('resize', evaluateHeaderLayout, { passive: true });
+    evaluateHeaderLayout();
+    syncActiveNav();
+  }
+</script>

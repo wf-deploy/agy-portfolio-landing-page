@@ -1,0 +1,97 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { SITE_CONFIG } from '../config/site';
+import '../styles/global.css';
+import '../styles/templates.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  template?: string;
+  accentOverride?: string;
+  preloadImage?: string;
+  activeNav?: 'directory' | 'templates' | 'profile';
+}
+
+const {
+  title,
+  description = SITE_CONFIG.description,
+  template,
+  accentOverride,
+  preloadImage,
+  activeNav,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang={SITE_CONFIG.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Mandatory MWG dark-mode declaration + synchronous FOUC prevention -->
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      try {
+        const stored = localStorage.getItem('color-scheme');
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta && (stored === 'light' || stored === 'dark')) {
+          meta.setAttribute('content', stored);
+        }
+      } catch {}
+    </script>
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    {preloadImage && (
+      <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />
+    )}
+
+    <!-- Fonts: calibrated system fallbacks are defined in global.css -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- MWG Consistent Cross-Document Transitions: block render until above-the-fold main begins parsing -->
+    <link rel="expect" href="#main-content" blocking="render" />
+
+    <ClientRouter fallback="animate" />
+
+    <script is:inline>
+      // Preserve explicit color-scheme override across Astro View Transition swaps
+      if (!window.__folioThemeSwapBound) {
+        window.__folioThemeSwapBound = true;
+        document.addEventListener('astro:before-swap', (event) => {
+          try {
+            const stored = localStorage.getItem('color-scheme');
+            const newMeta = event.newDocument.querySelector('meta[name="color-scheme"]');
+            if (newMeta) {
+              newMeta.setAttribute(
+                'content',
+                stored === 'light' || stored === 'dark' ? stored : 'light dark',
+              );
+            }
+          } catch {}
+        });
+      }
+    </script>
+  </head>
+  <body
+    data-template={template}
+    style={accentOverride ? `--raw-accent-light: ${accentOverride};` : undefined}
+  >
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <SiteHeader activeNav={activeNav} />
+    <main id="main-content" tabindex="-1" transition:name="page-stage">
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

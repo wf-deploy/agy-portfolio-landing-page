@@ -1,0 +1,26 @@
+{
+  "name": "portfolio-studio",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Profile-driven portfolio landing website built with Astro 7, Svelte 5, View Transitions API, and Google Modern Web Guidance.",
+  "scripts": {
+    "dev": "astro dev --host",
+    "build": "astro build",
+    "preview": "astro preview --host",
+    "check": "astro check",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^9.1.7",
+    "astro": "^7.5.4",
+    "svelte": "^5.63.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

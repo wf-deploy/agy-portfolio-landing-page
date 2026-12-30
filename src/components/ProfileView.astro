@@ -1,0 +1,35 @@
+---
+import { render } from 'astro:content';
+import EngineerTemplate from './templates/EngineerTemplate.astro';
+import DesignerTemplate from './templates/DesignerTemplate.astro';
+import FinanceTemplate from './templates/FinanceTemplate.astro';
+import LawTemplate from './templates/LawTemplate.astro';
+import WriterTemplate from './templates/WriterTemplate.astro';
+import { getSourceFilename, type ProfileEntry } from '../lib/profiles';
+
+interface Props {
+  profile: ProfileEntry;
+  slug: string;
+}
+
+const { profile, slug } = Astro.props;
+const { Content } = await render(profile);
+const sourceFile = getSourceFilename(profile);
+const templateKey = profile.data.template;
+---
+
+{templateKey === 'engineer' && (
+  <EngineerTemplate profile={profile} slug={slug} sourceFile={sourceFile} Content={Content} />
+)}
+{templateKey === 'designer' && (
+  <DesignerTemplate profile={profile} slug={slug} sourceFile={sourceFile} Content={Content} />
+)}
+{templateKey === 'finance' && (
+  <FinanceTemplate profile={profile} slug={slug} sourceFile={sourceFile} Content={Content} />
+)}
+{templateKey === 'law' && (
+  <LawTemplate profile={profile} slug={slug} sourceFile={sourceFile} Content={Content} />
+)}
+{templateKey === 'writer' && (
+  <WriterTemplate profile={profile} slug={slug} sourceFile={sourceFile} Content={Content} />
+)}

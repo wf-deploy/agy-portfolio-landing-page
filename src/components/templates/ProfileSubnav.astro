@@ -1,0 +1,27 @@
+---
+interface Props {
+  sourceFile: string;
+  slug: string;
+  templateLabel: string;
+  sectionLinks: { href: string; label: string }[];
+}
+
+const { sourceFile, slug, templateLabel, sectionLinks } = Astro.props;
+---
+
+<nav class="profile-subnav" aria-label="Profile sections">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;">
+    <a class="profile-breadcrumb" href="/">← Directory</a>
+    <span class="eyebrow" style="color: var(--ink-soft);">
+      {templateLabel} · <code class="mono-code">/{slug}</code>
+    </span>
+  </div>
+  <ul class="profile-section-links" role="list">
+    {sectionLinks.map((link) => (
+      <li><a href={link.href}>{link.label}</a></li>
+    ))}
+  </ul>
+</nav>
+<p class="stat-context" style="padding-block-start: var(--space-3); font-family: var(--font-mono); font-size: var(--text-xs);">
+  Editable source: <code class="mono-code">{sourceFile}</code>
+</p>

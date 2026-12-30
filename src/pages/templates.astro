@@ -1,0 +1,125 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProfileStarterCopy from '../components/ProfileStarterCopy.svelte';
+import { TEMPLATE_LIST } from '../lib/templates';
+---
+
+<BaseLayout
+  title="Profession Templates & Starter — Folio Index"
+  description="Browse profession-specific portfolio templates for engineers, designers, finance advisors, lawyers, and writers, and generate a profile-{name}.md file."
+  activeNav="templates"
+>
+  <div class="container">
+    <section class="section" aria-labelledby="templates-heading">
+      <div class="stack-md" style="max-inline-size: 46rem; margin-block-end: var(--space-7);">
+        <span class="eyebrow">Template Catalog</span>
+        <h1 id="templates-heading" class="directory-headline" style="max-inline-size: 18ch;">
+          Templates shaped for how each craft speaks.
+        </h1>
+        <p class="directory-lead">
+          Each template defines its own spatial rhythm, typographic pairing, surface palette, and
+          work-display mode (systems grid, visual gallery, mandate ledger, legal docket, or essay
+          index). Change one line — <code class="mono-code">template: law</code> — in your Markdown
+          file to switch.
+        </p>
+      </div>
+
+      <div class="profile-grid">
+        {TEMPLATE_LIST.map((tpl) => (
+          <article class="profile-card" style="grid-template-rows: auto auto 1fr auto;">
+            <div class="profile-card-meta">
+              <span class="template-badge">
+                <span
+                  class="template-swatch"
+                  style={`background-color: ${tpl.accentPreviewLight};`}
+                  aria-hidden="true"
+                />
+                {tpl.key}
+              </span>
+              <span class="stat-context">{tpl.workViewMode} view</span>
+            </div>
+
+            <div class="stack-sm">
+              <h2 class="profile-card-name">
+                <a class="card-link" href={`/${tpl.sampleSlug}`}>{tpl.label}</a>
+              </h2>
+              <p class="eyebrow" style="color: var(--ink-soft);">{tpl.discipline}</p>
+            </div>
+
+            <div class="stack-sm">
+              <p style="font-size: var(--text-sm); color: var(--ink-soft); line-height: 1.55;">
+                {tpl.summary}
+              </p>
+              <p class="stat-context">
+                <strong>Type:</strong> {tpl.typographyNote}
+              </p>
+              <ul class="tag-list" aria-label="Ideal roles">
+                {tpl.idealFor.map((role) => (
+                  <li class="tag">{role}</li>
+                ))}
+              </ul>
+            </div>
+
+            <footer class="profile-card-footer">
+              <span class="slug-chip">Preview /{tpl.sampleSlug}</span>
+              <span aria-hidden="true">→</span>
+            </footer>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section section-ruled" aria-labelledby="starter-heading">
+      <div class="section-heading-row">
+        <div class="stack-sm">
+          <span class="eyebrow">Quick Start</span>
+          <h2 id="starter-heading" class="section-title">Create your own profile file</h2>
+        </div>
+      </div>
+
+      <ProfileStarterCopy
+        client:load
+        templates={TEMPLATE_LIST.map((tpl) => ({
+          key: tpl.key,
+          label: tpl.label,
+          discipline: tpl.discipline,
+          starterYaml: tpl.starterYaml,
+        }))}
+      />
+    </section>
+
+    <section class="section section-ruled" aria-labelledby="docs-heading">
+      <div class="section-heading-row">
+        <div class="stack-sm">
+          <span class="eyebrow">Project Documentation</span>
+          <h2 id="docs-heading" class="section-title">Included governance &amp; specs</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="mandate-table">
+          <caption class="visually-hidden">Root project documentation files</caption>
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono-code">agents.md</code></td>
+              <td>Operating rules for coding agents, Astro 7 &amp; Svelte 5 conventions, and MWG checks.</td>
+            </tr>
+            <tr>
+              <td><code class="mono-code">specs.md</code></td>
+              <td>Zod schema, slug resolution algorithm, template matrix, View Transitions, and dark-mode architecture.</td>
+            </tr>
+            <tr>
+              <td><code class="mono-code">memory.md</code></td>
+              <td>Decision log, Google Modern Web Guidance guides applied, sample profiles, and build notes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
